@@ -8,13 +8,12 @@ hide_debug_information()
 set_website_title("The Receipt That Never Ends")
 set_site_information(
     author="Kyle Goodwin",
-    description=" A game the player prints receipts to
-earn money",
+    description=" A game the player prints receipts to earn money",
     sources="Thanks to the Drafter docs and my study group.",
     planning=["Kyle Goodwin Cisc 106 Final Project 0", "Kyle Goodwin CS1 Final Project 1: Design"],
-    links=["https://github.com/SirKyle87/The-Receipt-That-Never-Ends"]
-)
+    links=["https://github.com/SirKyle87/The-Receipt-That-Never-Ends"])
 set_website_framed(False)
+
 
 """
 Definitely Necessary Receipts, Inc.
@@ -51,7 +50,7 @@ DEFAULT_COMPANY_NAME = "Definitely Necessary Receipts, Inc."
 MAX_NAME_LENGTH = 40
 STARTING_CLICK_VALUE = 1
 PRICE_GROWTH_RATE = 1.15  # each copy of an upgrade costs 15% more than the last
-WIN_TARGET = 250_000  # lifetime dollars needed to print the Receipt for Everything
+WIN_TARGET = 500_000  # lifetime dollars needed to print the Receipt for Everything
 PROGRESS_BAR_WIDTH = 20
 STARTING_MEMO = "Welcome. Please print receipts. Do not ask why."
 
@@ -92,7 +91,8 @@ class Upgrade:
     name: str
     description: str
     base_cost: int  # price of the first copy; later copies cost more
-    click_bonus: int  # extra dollars per click for each copy owned
+    click_bonus: int  # dollars per click that the first copy gives
+    bonus_growth: int  # extra dollars each later copy gives (0 = no scaling)
     times_bought: int  # how many copies the player owns
     purchase_memo: str  # joke shown right after buying it
 
@@ -120,27 +120,27 @@ def make_upgrades() -> list[Upgrade]:
     return [
         Upgrade("Slightly Better Printer",
                 "Prints 1% faster. Management rounds this up to a dollar.",
-                10, 1, 0, "The printer has requested a paid vacation."),
+                10, 1, 0, 0, "The printer has requested a paid vacation."),
         Upgrade("Suspiciously Long Paper",
                 "Receipts are now longer than the purchases. Customers "
                 "are concerned.",
-                50, 5, 0, "The receipt is now taller than the cashier."),
+                50, 5, 0, 0, "The receipt is now taller than the cashier."),
         Upgrade("Unpaid Intern",
                 "Prints receipts all day. Has politely requested a chair.",
-                150, 10, 0, "The intern says 'exposure' is not a currency."),
+                150, 10, 0, 0, "The intern says 'exposure' is not a currency."),
         Upgrade("Printer Farm",
                 "A whole field of printers. They need sunlight and toner.",
-                500, 40, 0, "The printers have formed a union."),
+                500, 40, 0, 0, "The printers have formed a union."),
         Upgrade("Accounting Department",
                 "Charges you for the receipts it uses to track receipts.",
-                2_000, 150, 0, "Accounting has invoiced accounting."),
+                2_000, 150, 0, 0, "Accounting has invoiced accounting."),
         Upgrade("Time-Travel Receipt",
                 "Collect payment for purchases that have not happened yet.",
-                8_000, 600, 0, "Legal says this is probably fine."),
+                8_000, 600, 200, 0, "Legal says this is probably fine."),
         Upgrade("Universal Paper Roll",
                 "Enough paper to receipt the entire universe. Existing "
                 "now carries a service fee.",
-                30_000, 2_500, 0, "The universe has been notified of its fee."),
+                30_000, 2_500, 1_000, 0, "The universe has been notified of its fee."),
     ]
 
 
@@ -173,14 +173,41 @@ def find_upgrade_index(upgrades: list[Upgrade], name: str) -> int:
     return -1
 
 
+def next_bonus(upgrade: Upgrade) -> int:
+    """Return the per-click bonus the next copy of an upgrade would give.
+
+    Upgrades with bonus_growth > 0 get stronger with every copy owned.
+    """
+    return upgrade.click_bonus + upgrade.bonus_growth * upgrade.times_bought
+
+
+def total_bonus(upgrade: Upgrade) -> int:
+    """Return the per-click bonus given by all copies owned so far."""
+    total = 0
+    for copy_number in range(upgrade.times_bought):
+        total += upgrade.click_bonus + upgrade.bonus_growth * copy_number
+    return total
+
+
+def describe_effect(upgrade: Upgrade) -> str:
+    """Return shop text describing what the next copy of an upgrade does."""
+    bonus = format_money(next_bonus(upgrade))
+    if upgrade.bonus_growth > 0:
+        growth = format_money(upgrade.bonus_growth)
+        return (f"Effect: +{bonus} per click for the next copy "
+                f"(+{growth} more with every copy you own)")
+    return f"Effect: +{bonus} per click"
+
+
 def try_purchase(state: State, upgrade: Upgrade) -> bool:
     """Buy one copy of `upgrade` if affordable; return whether it worked."""
     price = upgrade_price(upgrade)
     if not can_afford(state.money, price):
         return False
+    bonus = next_bonus(upgrade)  # must be read before times_bought changes
     state.money -= price
     upgrade.times_bought += 1
-    state.money_per_click += upgrade.click_bonus
+    state.money_per_click += bonus
     return True
 
 
@@ -274,7 +301,7 @@ def build_shop_rows(state: State) -> list:
         price = upgrade_price(upgrade)
         rows.append(Header(f"{upgrade.name} (owned: {upgrade.times_bought})", 3))
         rows.append(upgrade.description)
-        rows.append(f"Effect: +{format_money(upgrade.click_bonus)} per click")
+        rows.append(describe_effect(upgrade))
         if can_afford(state.money, price):
             rows.append(Button(f"Buy for {format_money(price)}", buy_upgrade,
                                [Argument("upgrade_name", upgrade.name)]))
@@ -291,7 +318,7 @@ def build_receipt_lines(upgrades: list[Upgrade]) -> list:
     lines = []
     for upgrade in upgrades:
         if upgrade.times_bought > 0:
-            bonus = upgrade.times_bought * upgrade.click_bonus
+            bonus = total_bonus(upgrade)
             lines.append(f"{upgrade.times_bought} x {upgrade.name} "
                          f"... +{format_money(bonus)} per click")
     return lines
@@ -510,7 +537,7 @@ def test_formatting_helpers() -> None:
 
 def test_upgrade_helpers() -> None:
     """Test upgrade_price, can_afford, find_upgrade_index, try_purchase."""
-    sample = Upgrade("Test", "desc", 100, 5, 0, "memo")
+    sample = Upgrade("Test", "desc", 100, 5, 0, 0, "memo")
     assert_equal(upgrade_price(sample), 100)
     sample.times_bought = 1
     assert_equal(upgrade_price(sample), 115)
@@ -528,6 +555,29 @@ def test_upgrade_helpers() -> None:
     assert_equal(state.money, 0)
     assert_equal(state.money_per_click, 2)
     assert_equal(state.upgrades[0].times_bought, 1)
+
+
+def test_scaling_upgrades() -> None:
+    """Test that the two most expensive upgrades grow with each copy."""
+    plain = Upgrade("Plain", "desc", 100, 5, 0, 0, "memo")
+    plain.times_bought = 3
+    assert_equal(next_bonus(plain), 5)
+    assert_equal(total_bonus(plain), 15)
+    assert_equal(describe_effect(plain), "Effect: +$5 per click")
+    scaling = Upgrade("Scaling", "desc", 100, 10, 4, 0, "memo")
+    assert_equal(next_bonus(scaling), 10)
+    scaling.times_bought = 3
+    assert_equal(next_bonus(scaling), 22)
+    assert_equal(total_bonus(scaling), 10 + 14 + 18)
+    assert_equal("+$4 more" in describe_effect(scaling), True)
+    state = make_new_state()
+    state.money = 100_000
+    time_travel = state.upgrades[5]
+    assert_equal(try_purchase(state, time_travel), True)
+    assert_equal(state.money_per_click, 1 + 600)
+    assert_equal(try_purchase(state, time_travel), True)
+    assert_equal(state.money_per_click, 1 + 600 + 800)
+    assert_equal(total_bonus(time_travel), 1_400)
 
 
 def test_progress_helpers() -> None:
@@ -617,6 +667,7 @@ def run_unit_tests() -> None:
     """Run all unit tests; an AssertionError means something is broken."""
     test_formatting_helpers()
     test_upgrade_helpers()
+    test_scaling_upgrades()
     test_progress_helpers()
     test_game_routes()
     test_settings_and_reset_routes()
