@@ -131,9 +131,9 @@ receipt_game.py	The whole game: dataclasses, helpers, routes, tests, and startup
 README.md	This file
 CS1 Final Project 0: Pick a Problem
 CS1 Final Project 1: Design
-
-Video Link: [https://drive.google.com/drive/u/1/folders/1WX3fcRV-Mm4RwS01ATpW_Q9L8h26pByI](url)
 Cisc 106 Final Project 2 Dev and Deploy
 CS1 Final Project 3: Feedback
 CS1 Final Project 4: Update
 The-Receipt-That-Never-Ends AI conversations
+
+Video Link: [https://drive.google.com/drive/u/1/folders/1WX3fcRV-Mm4RwS01ATpW_Q9L8h26pByI](url)
