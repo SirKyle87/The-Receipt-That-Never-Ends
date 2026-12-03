@@ -124,12 +124,15 @@ test_scaling_upgrades	next_bonus, total_bonus, describe_effect, scaling purchase
 test_progress_helpers	ranks, memos, goal checks, counting, receipt lines, departments
 test_game_routes	every game route
 test_settings_and_reset_routes	save_settings (unlocked and locked) and game_reset
+
 Files
 File	Description
 receipt_game.py	The whole game: dataclasses, helpers, routes, tests, and startup
 README.md	This file
 CS1 Final Project 0: Pick a Problem
 CS1 Final Project 1: Design
+
+Video Link: [https://drive.google.com/drive/u/1/folders/1WX3fcRV-Mm4RwS01ATpW_Q9L8h26pByI](url)
 Cisc 106 Final Project 2 Dev and Deploy
 CS1 Final Project 3: Feedback
 CS1 Final Project 4: Update
