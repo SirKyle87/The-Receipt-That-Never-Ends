@@ -136,4 +136,4 @@ CS1 Final Project 3: Feedback
 CS1 Final Project 4: Update
 The-Receipt-That-Never-Ends AI conversations
 
-Video Link: [https://drive.google.com/drive/u/1/folders/1WX3fcRV-Mm4RwS01ATpW_Q9L8h26pByI](url)
+[Video Link](https://drive.google.com/file/d/1FJ4P7959jUtB2Rds-FG4LvzdZFMLGsM-/view)
